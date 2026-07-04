@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fluteline — Admin Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ===========================================================
+   Fluteline — design tokens
+   Kraft-paper / corrugated palette. The one signature motif is a
+   fluted (wavy) line stripe — standing in for the wave you see
+   looking at the cut edge of corrugated board — reused sparingly
+   on the topbar and login screen only.
+   =========================================================== */
+:root{
+  --paper:        #F3F0E7;
+  --paper-raised: #FFFFFF;
+  --ink:          #241F19;
+  --ink-soft:     #6B6255;
+  --line:         #E2DACB;
+  --kraft:        #B4834F;
+  --kraft-dark:   #7A5230;
+  --espresso:     #241A11;
+  --espresso-2:   #34281B;
+
+  --ok:      #3F7D53; --ok-bg:   #E7F1E8;
+  --warn:    #C1791F; --warn-bg: #F8EBD8;
+  --bad:     #AE4B3E; --bad-bg:  #F5E3DF;
+  --info:    #3D6B86; --info-bg: #E4EEF1;
+
+  --radius: 10px; --radius-sm: 6px;
+  --shadow: 0 1px 2px rgba(36,26,17,.06), 0 6px 20px rgba(36,26,17,.06);
+
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+*{ box-sizing: border-box; }
+html,body{ height:100%; }
+body{ margin:0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+h1,h2,h3,h4{ font-family: var(--font-display); font-weight:600; letter-spacing:.01em; margin:0 0 4px; color: var(--ink); }
+h1{ font-size:34px; } h2{ font-size:24px; }
+h3{ font-size:17px; text-transform:uppercase; letter-spacing:.06em; color: var(--kraft-dark); }
+p{ margin:0 0 12px; color: var(--ink-soft); }
+a{ color: var(--kraft-dark); }
+button, input, select{ font-family: inherit; font-size: inherit; }
+::selection{ background: var(--kraft); color:#fff; }
+
+.flute-strip{
+  height:10px; width:100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 C5 0, 15 0, 20 5 C25 10, 35 10, 40 5' stroke='%23B4834F' stroke-width='1.6' fill='none' opacity='0.9'/%3E%3C/svg%3E");
+  background-repeat: repeat-x; background-size:40px 10px;
+}
+.flute-strip.dark{
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 5 C5 0, 15 0, 20 5 C25 10, 35 10, 40 5' stroke='%23F3F0E7' stroke-width='1.4' fill='none' opacity='0.35'/%3E%3C/svg%3E");
+}
+
+.btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 18px; border-radius:var(--radius-sm); border:1px solid transparent; background:var(--kraft-dark); color:#fff; font-weight:600; font-size:14px; cursor:pointer; transition: transform .05s ease, background .15s ease; white-space:nowrap; }
+.btn:hover{ background: var(--espresso); }
+.btn:active{ transform: translateY(1px); }
+.btn:disabled{ opacity:.5; cursor:not-allowed; }
+.btn.secondary{ background:transparent; color:var(--kraft-dark); border-color:var(--line); }
+.btn.secondary:hover{ background: var(--paper); }
+.btn.small{ padding:6px 12px; font-size:13px; }
+.btn.full{ width:100%; }
+
+label{ display:block; font-size:13px; font-weight:600; color:var(--kraft-dark); margin-bottom:6px; }
+input, select, textarea{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius-sm); background:var(--paper-raised); color:var(--ink); margin-bottom:16px; }
+input:focus, select:focus, textarea:focus{ outline:2px solid var(--kraft); outline-offset:1px; border-color:var(--kraft); }
+.field-row{ display:flex; gap:14px; } .field-row > *{ flex:1; }
+.hint{ font-size:12px; color:var(--ink-soft); margin-top:-10px; margin-bottom:14px; }
+.error-text{ color:var(--bad); font-size:13px; margin:-6px 0 14px; min-height:1em; }
+
+.card{ background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; }
+.stat-card{ background:var(--paper-raised); border:1px solid var(--line); border-top:3px solid var(--kraft); border-radius:var(--radius); padding:16px 18px; }
+.stat-card .value{ font-family:var(--font-display); font-size:30px; font-weight:700; color:var(--ink); }
+.stat-card .label{ font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); }
+
+.badge{ display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:100px; font-size:12px; font-weight:600; font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.03em; }
+.badge.ok{ background:var(--ok-bg); color:var(--ok); }
+.badge.warn{ background:var(--warn-bg); color:var(--warn); }
+.badge.bad{ background:var(--bad-bg); color:var(--bad); }
+.badge.info{ background:var(--info-bg); color:var(--info); }
+
+table{ width:100%; border-collapse:collapse; }
+th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:700; padding:10px 12px; border-bottom:2px solid var(--line); }
+td{ padding:12px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:middle; }
+tr:hover td{ background: rgba(180,131,79,.05); }
+.mono{ font-family:var(--font-mono); font-size:13px; }
+.table-wrap{ overflow-x:auto; }
+
+.app-shell{ display:flex; min-height:100vh; }
+.sidebar{ width:240px; flex-shrink:0; background:var(--espresso); color:#fff; display:flex; flex-direction:column; }
+.sidebar .brand{ padding:22px 20px 14px; }
+.sidebar .brand .name{ font-family:var(--font-display); font-size:24px; font-weight:700; color:#fff; }
+.sidebar .brand .tag{ font-size:11px; color:#C9B89C; letter-spacing:.08em; text-transform:uppercase; }
+.sidebar nav{ flex:1; padding:10px 12px; }
+.sidebar nav button{ width:100%; text-align:left; background:transparent; border:none; color:#E7DCC9; padding:11px 14px; border-radius:var(--radius-sm); font-size:14px; font-weight:600; cursor:pointer; margin-bottom:4px; display:flex; align-items:center; gap:10px; }
+.sidebar nav button:hover{ background:var(--espresso-2); }
+.sidebar nav button.active{ background:var(--kraft-dark); color:#fff; }
+.sidebar .foot{ padding:16px 20px; border-top:1px solid rgba(255,255,255,.1); }
+.sidebar .foot .who{ font-size:13px; color:#E7DCC9; margin-bottom:8px; word-break:break-all; }
+
+.main{ flex:1; min-width:0; }
+.main .topbar{ background:var(--paper-raised); border-bottom:1px solid var(--line); padding:18px 32px 14px; }
+.main .content{ padding:26px 32px 60px; max-width:1200px; }
+.section{ display:none; } .section.active{ display:block; }
+.stat-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:14px; margin-bottom:26px; }
+.row-between{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.filters{ display:flex; gap:10px; flex-wrap:wrap; }
+.filters select{ margin:0; width:auto; min-width:160px; }
+.empty-state{ text-align:center; padding:60px 20px; color:var(--ink-soft); }
+.empty-state .big{ font-family:var(--font-display); font-size:22px; color:var(--kraft-dark); margin-bottom:6px; }
+
+.modal-overlay{ position:fixed; inset:0; background:rgba(36,26,17,.5); display:none; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto; z-index:100; }
+.modal-overlay.open{ display:flex; }
+.modal{ background:var(--paper-raised); border-radius:var(--radius); width:100%; max-width:560px; box-shadow:0 20px 60px rgba(0,0,0,.25); overflow:hidden; }
+.modal .modal-head{ padding:18px 24px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.modal .modal-head h2{ font-size:20px; }
+.modal .modal-head button{ background:none; border:none; font-size:22px; color:var(--ink-soft); cursor:pointer; line-height:1; }
+.modal .modal-body{ padding:20px 24px; max-height:70vh; overflow-y:auto; }
+.modal .modal-foot{ padding:16px 24px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:10px; }
+
+.login-shell{ min-height:100vh; display:flex; }
+.login-hero{ flex:1.1; background:var(--espresso); color:#fff; position:relative; display:flex; flex-direction:column; justify-content:center; padding:60px; }
+.login-hero .name{ font-family:var(--font-display); font-size:56px; font-weight:700; line-height:1.02; }
+.login-hero .name span{ color:var(--kraft); }
+.login-hero .tag{ font-size:16px; color:#D8C7AB; max-width:420px; margin-top:14px; }
+.login-hero .flute-strip{ position:absolute; bottom:0; left:0; }
+.login-form-side{ flex:1; display:flex; align-items:center; justify-content:center; padding:40px; background:var(--paper); }
+.login-form-side .box{ width:100%; max-width:380px; }
+.login-form-side .sub{ margin-bottom:26px; }
+
+@media (max-width:860px){
+  .login-hero{ display:none; }
+  .app-shell{ flex-direction:column; }
+  .sidebar{ width:100%; flex-direction:row; align-items:center; }
+  .sidebar .brand{ padding:14px 16px; }
+  .sidebar nav{ display:flex; padding:0 8px; overflow-x:auto; }
+  .sidebar nav button{ white-space:nowrap; margin-bottom:0; }
+  .sidebar .foot{ display:none; }
+  .main .content, .main .topbar{ padding-left:16px; padding-right:16px; }
+  .field-row{ flex-direction:column; }
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{ outline:2px solid var(--kraft); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+
+#loading-screen{ min-height:100vh; display:flex; align-items:center; justify-content:center; color:var(--ink-soft); font-family:var(--font-display); font-size:20px; }
+#not-admin-screen{ min-height:100vh; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:40px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOADING ===================== -->
+<div id="loading-screen">Loading Fluteline…</div>
+
+<!-- ===================== NOT-ADMIN SCREEN ===================== -->
+<div id="not-admin-screen">
+  <h2>This login isn't an admin account</h2>
+  <p>Use the Sales Portal file instead, or sign in with your admin email.</p>
+  <button class="btn" id="not-admin-logout">Log out</button>
+</div>
+
+<!-- ===================== LOGIN SCREEN ===================== -->
+<div class="login-shell" id="login-screen" style="display:none;">
+  <div class="login-hero">
+    <div class="name">Flute<span>line</span></div>
+    <p class="tag">Admin console for the team selling our corrugated boxes — manage leads, sales logins, and commission payouts in one place.</p>
+    <div class="flute-strip"></div>
+  </div>
+  <div class="login-form-side">
+    <div class="box">
+      <h2>Admin sign in</h2>
+      <p class="sub">Sign in with your admin email and password.</p>
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="email" placeholder="you@company.com" />
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password" placeholder="••••••••" />
+        <div class="error-text" id="login-error"></div>
+        <button type="submit" class="btn full" id="login-submit-btn">Sign in</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADMIN APP ===================== -->
+<div class="app-shell" id="app-shell" style="display:none;">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="name">Flute<span style="color:var(--kraft)">line</span></div>
+      <div class="tag">Admin console</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-section="overview-section">Overview</button>
+      <button class="nav-btn" data-section="leads-section">Leads</button>
+      <button class="nav-btn" data-section="team-section">Sales team</button>
+      <button class="nav-btn" data-section="commission-section">Commission tracker</button>
+    </nav>
+    <div class="foot">
+      <div class="who" id="who"></div>
+      <button class="btn secondary full" style="color:#E7DCC9; border-color:rgba(255,255,255,.25);" id="logout-btn">Log out</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">Overview</h1>
+      <p id="page-sub">A snapshot of leads, deals and commission across the team.</p>
+    </div>
+    <div class="flute-strip"></div>
+
+    <div class="content">
+
+      <div class="section active" id="overview-section">
+        <div class="stat-grid">
+          <div class="stat-card"><div class="value" id="ov-team">0</div><div class="label">Sales people</div></div>
+          <div class="stat-card"><div class="value" id="ov-open">0</div><div class="label">Open leads</div></div>
+          <div class="stat-card"><div class="value" id="ov-done">0</div><div class="label">Deals done</div></div>
+          <div class="stat-card"><div class="value" id="ov-pending">₹0</div><div class="label">Commission pending</div></div>
+          <div class="stat-card"><div class="value" id="ov-paid">₹0</div><div class="label">Commission paid</div></div>
+        </div>
+        <h3 style="margin-bottom:12px;">Leaderboard</h3>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Sales person</th><th>Leads</th><th>Deals done</th><th>Commission earned</th></tr></thead>
+            <tbody id="leaderboard-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" id="leads-section">
+        <div class="row-between">
+          <div class="filters">
+            <select id="filter-sales"><option value="">All sales people</option></select>
+            <select id="filter-status">
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="deal_done">Deal done</option>
+            </select>
+          </div>
+          <button class="btn" id="open-add-lead">+ Add lead</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Company</th><th>Assigned to</th><th>Status</th><th>Boxes</th><th>Created</th></tr></thead>
+            <tbody id="leads-rows"></tbody>
+          </table>
+          <div class="empty-state" id="leads-empty" style="display:none;">
+            <div class="big">No leads match</div><p>Try clearing the filters, or add a new lead.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="team-section">
+        <div class="row-between">
+          <div></div>
+          <button class="btn" id="open-add-sales">+ Add sales person</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Leads assigned</th><th>Deals closed</th><th>Commission earned</th></tr></thead>
+            <tbody id="team-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section" id="commission-section">
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Company</th><th>Sales person</th><th>PO no.</th><th>Boxes</th><th>Commission</th><th>Approval</th><th>Payment</th><th></th></tr></thead>
+            <tbody id="commission-rows"></tbody>
+          </table>
+          <div class="empty-state" id="commission-empty" style="display:none;">
+            <div class="big">No deals yet</div><p>Once a salesperson closes a deal, it'll show up here for approval.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADD SALES PERSON MODAL ===================== -->
+<div class="modal-overlay" id="sales-modal">
+  <div class="modal">
+    <div class="modal-head"><h2>Add sales person</h2><button id="close-sales-modal">&times;</button></div>
+    <form id="sales-form">
+      <div class="modal-body">
+        <label for="sp-name">Full name</label>
+        <input type="text" id="sp-name" required placeholder="Rahul Sharma" />
+        <label for="sp-email">Email (their login)</label>
+        <input type="email" id="sp-email" required placeholder="rahul@example.com" />
+        <label for="sp-password">Temporary password</label>
+        <input type="text" id="sp-password" required minlength="6" placeholder="At least 6 characters" />
+        <div class="hint">Share these two credentials with them directly — this creates their login on fluteline.</div>
+        <div class="error-text" id="sales-error"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn secondary" id="cancel-sales">Cancel</button>
+        <button type="submit" class="btn" id="sales-submit-btn">Create login</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== ADD LEAD MODAL ===================== -->
+<div class="modal-overlay" id="lead-modal">
+  <div class="modal">
+    <div class="modal-head"><h2>Add lead</h2><button id="close-lead-modal">&times;</button></div>
+    <form id="lead-form">
+      <div class="modal-body">
+        <label for="l-company">Company name</label>
+        <input type="text" id="l-company" required />
+        <div class="field-row">
+          <div><label for="l-contact">Contact person</label><input type="text" id="l-contact" /></div>
+          <div><label for="l-phone">Phone</label><input type="text" id="l-phone" /></div>
+        </div>
+        <label for="l-requirement">Requirement</label>
+        <textarea id="l-requirement" rows="3" placeholder="Box size, ply, quantity expected, etc."></textarea>
+        <div class="field-row">
+          <div><label for="l-qty">Estimated box quantity</label><input type="number" id="l-qty" min="0" /></div>
+          <div>
+            <label for="l-assign">Assign to</label>
+            <select id="l-assign" required><option value="">Select sales person</option></select>
+          </div>
+        </div>
+        <div class="error-text" id="lead-error"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn secondary" id="cancel-lead">Cancel</button>
+        <button type="submit" class="btn" id="lead-submit-btn">Add lead</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== LEAD DETAIL MODAL ===================== -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head"><h2 id="detail-title">Lead details</h2><button id="close-detail-modal">&times;</button></div>
+    <div class="modal-body" id="detail-body"></div>
+    <div class="modal-foot" id="detail-foot"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    signOut, onAuthStateChanged,
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection,
+    query, onSnapshot, serverTimestamp, orderBy,
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ---------- Firebase project config ----------
+  const firebaseConfig = {
+    apiKey: "AIzaSyBK3-JNmbgf2mtr6F0-9mq0kPTlPvJfJII",
+    authDomain: "sales-crm-87202.firebaseapp.com",
+    projectId: "sales-crm-87202",
+    storageBucket: "sales-crm-87202.firebasestorage.app",
+    messagingSenderId: "766645090323",
+    appId: "1:766645090323:web:3196990dcbb5032e7827e6",
+    measurementId: "G-JD47Y8EC8Q",
+  };
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Second, independent Firebase app instance — lets the admin create a
+  // brand-new sales-person login without Firebase signing the admin out
+  // (a known quirk of createUserWithEmailAndPassword on the client SDK).
+  function getSecondaryAuth() {
+    const secondaryApp = getApps().find((a) => a.name === "Secondary")
+      || initializeApp(firebaseConfig, "Secondary");
+    return getAuth(secondaryApp);
+  }
+
+  // Commission rule: ₹1,000 per 10,000 boxes, applied proportionally to
+  // partial quantities (4,000 boxes = ₹400). See note at the bottom of
+  // this file if you'd rather it only pay in whole ₹1,000 blocks.
+  function calculateCommission(totalBoxQty) {
+    const qty = Number(totalBoxQty) || 0;
+    return Math.round(qty * (1000 / 10000));
+  }
+
+  // ---------- screen switching ----------
+  const screens = ["loading-screen", "not-admin-screen", "login-screen", "app-shell"];
+  function showScreen(id) {
+    screens.forEach((s) => {
+      const el = document.getElementById(s);
+      if (s === "app-shell") el.style.display = (s === id) ? "flex" : "none";
+      else if (s === "login-screen") el.style.display = (s === id) ? "flex" : "none";
+      else if (s === "not-admin-screen") el.style.display = (s === id) ? "flex" : "none";
+      else el.style.display = (s === id) ? "flex" : "none";
+    });
+  }
+
+  let salesList = [];
+  let leadsList = [];
+  let unsubSales = null, unsubLeads = null;
+
+  // ---------- auth guard ----------
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      if (unsubSales) unsubSales(); if (unsubLeads) unsubLeads();
+      showScreen("login-screen");
+      return;
+    }
+    showScreen("loading-screen");
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (!snap.exists() || snap.data().role !== "admin") {
+      showScreen("not-admin-screen");
+      return;
+    }
+    document.getElementById("who").textContent = snap.data().name || user.email;
+    subscribeSales();
+    subscribeLeads();
+    showScreen("app-shell");
+  });
+
+  document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+  document.getElementById("not-admin-logout").addEventListener("click", () => signOut(auth));
+
+  // ---------- login form ----------
+  document.getElementById("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("login-error");
+    const submitBtn = document.getElementById("login-submit-btn");
+    errorEl.textContent = "";
+    submitBtn.disabled = true; submitBtn.textContent = "Signing in…";
+    try {
+      await signInWithEmailAndPassword(
+        auth,
+        document.getElementById("email").value.trim(),
+        document.getElementById("password").value
+      );
+    } catch (err) {
+      errorEl.textContent = friendlyError(err.code);
+    } finally {
+      submitBtn.disabled = false; submitBtn.textContent = "Sign in";
+    }
+  });
+  function friendlyError(code) {
+    switch (code) {
+      case "auth/invalid-credential":
+      case "auth/wrong-password":
+      case "auth/user-not-found":
+        return "That email and password combination doesn't match our records.";
+      case "auth/invalid-email": return "Enter a valid email address.";
+      case "auth/too-many-requests": return "Too many attempts. Wait a bit and try again.";
+      default: return "Couldn't sign in. Check your details and try again.";
+    }
+  }
+
+  // ---------- nav ----------
+  const titles = {
+    "overview-section": ["Overview", "A snapshot of leads, deals and commission across the team."],
+    "leads-section": ["Leads", "Every lead in the pipeline, who it's assigned to, and where it stands."],
+    "team-section": ["Sales team", "Create logins for salespeople and see how each of them is doing."],
+    "commission-section": ["Commission tracker", "Review closed deals, approve commission, and mark payouts."],
+  };
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.section).classList.add("active");
+      const [t, s] = titles[btn.dataset.section];
+      document.getElementById("page-title").textContent = t;
+      document.getElementById("page-sub").textContent = s;
+    });
+  });
+
+  function money(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function subscribeSales() {
+    const q = query(collection(db, "users"), orderBy("createdAt", "desc"));
+    unsubSales = onSnapshot(q, (snap) => {
+      salesList = [];
+      snap.forEach((d) => { if (d.data().role === "sales") salesList.push({ id: d.id, ...d.data() }); });
+      renderSalesFilterOptions();
+      renderTeam();
+      renderOverview();
+    });
+  }
+
+  function renderSalesFilterOptions() {
+    const filterSel = document.getElementById("filter-sales");
+    const assignSel = document.getElementById("l-assign");
+    const keepFilter = filterSel.value;
+    filterSel.innerHTML = '<option value="">All sales people</option>' +
+      salesList.map((s) => `<option value="${s.id}">${escapeHtml(s.name || s.email)}</option>`).join("");
+    filterSel.value = keepFilter;
+    assignSel.innerHTML = '<option value="">Select sales person</option>' +
+      salesList.map((s) => `<option value="${s.id}">${escapeHtml(s.name || s.email)}</option>`).join("");
+  }
+
+  function subscribeLeads() {
+    const q = query(collection(db, "leads"), orderBy("createdAt", "desc"));
+    unsubLeads = onSnapshot(q, (snap) => {
+      leadsList = [];
+      snap.forEach((d) => leadsList.push({ id: d.id, ...d.data() }));
+      renderLeads();
+      renderTeam();
+      renderCommission();
+      renderOverview();
+    });
+  }
+
+  function salesName(uid) {
+    const s = salesList.find((x) => x.id === uid);
+    return s ? (s.name || s.email) : "—";
+  }
+
+  function renderOverview() {
+    document.getElementById("ov-team").textContent = salesList.length;
+    document.getElementById("ov-open").textContent = leadsList.filter((l) => l.status !== "deal_done").length;
+    const done = leadsList.filter((l) => l.status === "deal_done");
+    document.getElementById("ov-done").textContent = done.length;
+    let pending = 0, paid = 0;
+    done.forEach((l) => {
+      const d = l.deal || {};
+      if (d.paymentStatus === "paid") paid += Number(d.commissionAmount || 0);
+      else pending += Number(d.commissionAmount || 0);
+    });
+    document.getElementById("ov-pending").textContent = money(pending);
+    document.getElementById("ov-paid").textContent = money(paid);
+
+    const board = salesList.map((s) => {
+      const mine = leadsList.filter((l) => l.assignedTo === s.id);
+      const mineDone = mine.filter((l) => l.status === "deal_done");
+      const earned = mineDone.reduce((sum, l) => sum + Number((l.deal || {}).commissionAmount || 0), 0);
+      return { name: s.name || s.email, leads: mine.length, done: mineDone.length, earned };
+    }).sort((a, b) => b.earned - a.earned);
+
+    document.getElementById("leaderboard-rows").innerHTML = board.map((b) => `
+      <tr><td>${escapeHtml(b.name)}</td><td>${b.leads}</td><td>${b.done}</td><td class="mono">${money(b.earned)}</td></tr>
+    `).join("") || `<tr><td colspan="4" style="color:var(--ink-soft);">No sales people added yet.</td></tr>`;
+  }
+
+  function renderTeam() {
+    document.getElementById("team-rows").innerHTML = salesList.map((s) => {
+      const mine = leadsList.filter((l) => l.assignedTo === s.id);
+      const mineDone = mine.filter((l) => l.status === "deal_done");
+      const earned = mineDone.reduce((sum, l) => sum + Number((l.deal || {}).commissionAmount || 0), 0);
+      return `<tr><td>${escapeHtml(s.name || "—")}</td><td>${escapeHtml(s.email || "—")}</td><td>${mine.length}</td><td>${mineDone.length}</td><td class="mono">${money(earned)}</td></tr>`;
+    }).join("") || `<tr><td colspan="5" style="color:var(--ink-soft);">No sales people yet — add your first one.</td></tr>`;
+  }
+
+  function renderLeads() {
+    const salesFilter = document.getElementById("filter-sales").value;
+    const statusFilter = document.getElementById("filter-status").value;
+    const filtered = leadsList.filter((l) =>
+      (!salesFilter || l.assignedTo === salesFilter) && (!statusFilter || l.status === statusFilter || (!l.status && statusFilter === "open"))
+    );
+    const rows = document.getElementById("leads-rows");
+    const empty = document.getElementById("leads-empty");
+    rows.innerHTML = filtered.map((l) => {
+      const isDone = l.status === "deal_done";
+      const boxes = isDone ? (l.deal || {}).totalBoxQty : l.boxQtyEstimate;
+      const created = l.createdAt && l.createdAt.toDate ? l.createdAt.toDate().toLocaleDateString("en-IN") : "—";
+      return `<tr class="lead-row" data-id="${l.id}" style="cursor:pointer;">
+        <td>${escapeHtml(l.companyName || "")}</td>
+        <td>${escapeHtml(salesName(l.assignedTo))}</td>
+        <td><span class="badge ${isDone ? "ok" : "info"}">${isDone ? "Deal done" : "Open"}</span></td>
+        <td>${boxes ? Number(boxes).toLocaleString("en-IN") : "—"}</td>
+        <td>${created}</td>
+      </tr>`;
+    }).join("");
+    empty.style.display = filtered.length === 0 ? "block" : "none";
+    rows.querySelectorAll(".lead-row").forEach((tr) => {
+      tr.addEventListener("click", () => openDetail(tr.dataset.id));
+    });
+  }
+  document.getElementById("filter-sales").addEventListener("change", renderLeads);
+  document.getElementById("filter-status").addEventListener("change", renderLeads);
+
+  function renderCommission() {
+    const done = leadsList.filter((l) => l.status === "deal_done");
+    const rows = document.getElementById("commission-rows");
+    const empty = document.getElementById("commission-empty");
+    rows.innerHTML = done.map((l) => {
+      const d = l.deal || {};
+      return `<tr>
+        <td>${escapeHtml(l.companyName || "")}</td>
+        <td>${escapeHtml(salesName(l.assignedTo))}</td>
+        <td class="mono">${escapeHtml(d.poNo || "—")}</td>
+        <td>${Number(d.totalBoxQty || 0).toLocaleString("en-IN")}</td>
+        <td class="mono">${money(d.commissionAmount)}</td>
+        <td><span class="badge ${d.approvalStatus === "approved" ? "ok" : "warn"}">${d.approvalStatus === "approved" ? "Approved" : "Pending"}</span></td>
+        <td><span class="badge ${d.paymentStatus === "paid" ? "ok" : "warn"}">${d.paymentStatus === "paid" ? "Paid" : "Pending"}</span></td>
+        <td><button class="btn small secondary view-lead" data-id="${l.id}">View</button></td>
+      </tr>`;
+    }).join("");
+    empty.style.display = done.length === 0 ? "block" : "none";
+    rows.querySelectorAll(".view-lead").forEach((btn) => btn.addEventListener("click", () => openDetail(btn.dataset.id)));
+  }
+
+  const salesModal = document.getElementById("sales-modal");
+  document.getElementById("open-add-sales").addEventListener("click", () => {
+    document.getElementById("sales-form").reset();
+    document.getElementById("sales-error").textContent = "";
+    salesModal.classList.add("open");
+  });
+  document.getElementById("close-sales-modal").addEventListener("click", () => salesModal.classList.remove("open"));
+  document.getElementById("cancel-sales").addEventListener("click", () => salesModal.classList.remove("open"));
+
+  document.getElementById("sales-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("sales-error");
+    const submitBtn = document.getElementById("sales-submit-btn");
+    const name = document.getElementById("sp-name").value.trim();
+    const email = document.getElementById("sp-email").value.trim();
+    const password = document.getElementById("sp-password").value;
+
+    submitBtn.disabled = true; submitBtn.textContent = "Creating…"; errorEl.textContent = "";
+    try {
+      const secondaryAuth = getSecondaryAuth();
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+      await setDoc(doc(db, "users", cred.user.uid), { name, email, role: "sales", createdAt: serverTimestamp() });
+      await signOut(secondaryAuth);
+      salesModal.classList.remove("open");
+    } catch (err) {
+      errorEl.textContent = err.code === "auth/email-already-in-use"
+        ? "That email already has a login."
+        : "Couldn't create the login. Check the details and try again.";
+    } finally {
+      submitBtn.disabled = false; submitBtn.textContent = "Create login";
+    }
+  });
+
+  const leadModal = document.getElementById("lead-modal");
+  document.getElementById("open-add-lead").addEventListener("click", () => {
+    document.getElementById("lead-form").reset();
+    document.getElementById("lead-error").textContent = "";
+    leadModal.classList.add("open");
+  });
+  document.getElementById("close-lead-modal").addEventListener("click", () => leadModal.classList.remove("open"));
+  document.getElementById("cancel-lead").addEventListener("click", () => leadModal.classList.remove("open"));
+
+  document.getElementById("lead-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById("lead-error");
+    const submitBtn = document.getElementById("lead-submit-btn");
+    const assignedTo = document.getElementById("l-assign").value;
+    if (!assignedTo) { errorEl.textContent = "Choose who this lead goes to."; return; }
+
+    submitBtn.disabled = true; submitBtn.textContent = "Adding…";
+    try {
+      await addDoc(collection(db, "leads"), {
+        companyName: document.getElementById("l-company").value.trim(),
+        contactPerson: document.getElementById("l-contact").value.trim(),
+        phone: document.getElementById("l-phone").value.trim(),
+        requirement: document.getElementById("l-requirement").value.trim(),
+        boxQtyEstimate: Number(document.getElementById("l-qty").value) || null,
+        assignedTo,
+        status: "open",
+        createdAt: serverTimestamp(),
+      });
+      leadModal.classList.remove("open");
+    } catch (err) {
+      errorEl.textContent = "Couldn't add the lead. Try again.";
+    } finally {
+      submitBtn.disabled = false; submitBtn.textContent = "Add lead";
+    }
+  });
+
+  const detailModal = document.getElementById("detail-modal");
+  document.getElementById("close-detail-modal").addEventListener("click", () => detailModal.classList.remove("open"));
+
+  function openDetail(leadId) {
+    const lead = leadsList.find((l) => l.id === leadId);
+    if (!lead) return;
+    const d = lead.deal || {};
+    const isDone = lead.status === "deal_done";
+
+    document.getElementById("detail-title").textContent = lead.companyName || "Lead";
+    document.getElementById("detail-body").innerHTML = `
+      <p><strong>Assigned to:</strong> ${escapeHtml(salesName(lead.assignedTo))}</p>
+      <p><strong>Contact:</strong> ${escapeHtml(lead.contactPerson || "—")} ${lead.phone ? "· " + escapeHtml(lead.phone) : ""}</p>
+      <p><strong>Requirement:</strong> ${escapeHtml(lead.requirement || "—")}</p>
+      ${!isDone ? `<p style="color:var(--ink-soft);">This lead hasn't been closed yet.</p>` : `
+        <hr style="border:none; border-top:1px solid var(--line); margin:16px 0;" />
+        <div class="field-row"><p><strong>Deal date:</strong> ${escapeHtml(d.dealDoneDate || "—")}</p><p><strong>PO no.:</strong> ${escapeHtml(d.poNo || "—")}</p></div>
+        <div class="field-row"><p><strong>Boxes:</strong> ${Number(d.totalBoxQty || 0).toLocaleString("en-IN")}</p><p><strong>Advance:</strong> ${money(d.advanceValue)}</p></div>
+        <div class="field-row"><p><strong>Credited to manufacturer:</strong> ${escapeHtml(d.advanceCredited || "—")}</p><p><strong>Credit date:</strong> ${escapeHtml(d.advanceCreditDate || "—")}</p></div>
+        <div class="field-row"><p><strong>Ref / UTR:</strong> ${escapeHtml(d.refUtrNo || "—")}</p><p><strong>Paid by:</strong> ${escapeHtml(d.paidBy || "—")}</p></div>
+        <p><strong>Commission:</strong> ${money(d.commissionAmount)}
+          <span class="badge ${d.approvalStatus === "approved" ? "ok" : "warn"}">${d.approvalStatus === "approved" ? "Approved" : "Pending"}</span>
+          <span class="badge ${d.paymentStatus === "paid" ? "ok" : "warn"}">${d.paymentStatus === "paid" ? "Paid" : "Pending"}</span>
+        </p>
+      `}
+    `;
+
+    const foot = document.getElementById("detail-foot");
+    foot.innerHTML = "";
+    if (isDone && d.approvalStatus !== "approved") {
+      const approveBtn = document.createElement("button");
+      approveBtn.className = "btn";
+      approveBtn.textContent = "Approve commission";
+      approveBtn.addEventListener("click", async () => {
+        approveBtn.disabled = true; approveBtn.textContent = "Approving…";
+        await updateDoc(doc(db, "leads", leadId), { "deal.approvalStatus": "approved" });
+        detailModal.classList.remove("open");
+      });
+      foot.appendChild(approveBtn);
+    }
+    if (isDone && d.approvalStatus === "approved" && d.paymentStatus !== "paid") {
+      const payBtn = document.createElement("button");
+      payBtn.className = "btn";
+      payBtn.textContent = "Mark commission paid";
+      payBtn.addEventListener("click", async () => {
+        payBtn.disabled = true; payBtn.textContent = "Marking…";
+        await updateDoc(doc(db, "leads", leadId), { "deal.paymentStatus": "paid", "deal.paidDate": new Date().toISOString().slice(0, 10) });
+        detailModal.classList.remove("open");
+      });
+      foot.appendChild(payBtn);
+    }
+    const closeBtn = document.createElement("button");
+    closeBtn.className = "btn secondary";
+    closeBtn.textContent = "Close";
+    closeBtn.addEventListener("click", () => detailModal.classList.remove("open"));
+    foot.appendChild(closeBtn);
+
+    detailModal.classList.add("open");
+  }
+</script>
+</body>
+</html>
